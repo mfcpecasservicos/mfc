@@ -1,3 +1,9 @@
+MFC v145e
+
+SEM ALERTA DE ATRASO PARA DATA A DEFINIR — GESTOR E INDEX
+
+- O selo "Visita atrasada" não aparece quando a visita ou o cliente estão com data a definir (antes podia aparecer quando a avaliação guardava uma data antiga e o cliente estava como "Data a definir").
+
 MFC v145d
 
 CORREÇÃO: LOGIN DO GESTOR NO CELULAR E APP "JÁ INSTALADO"
