@@ -1,3 +1,15 @@
+MFC v146a
+
+GARANTIA POR SERVIÇO CONCLUÍDO (ATUALIZAÇÃO GRANDE)
+
+- A garantia passa a ser tratada individualmente por serviço concluído, e não mais pelo último serviço do cliente.
+- Gestor, resumo do cliente: cada serviço mostra a própria garantia, quantas vezes já foi acionada (data, tipo e o que foi feito) e o botão "Acionar garantia deste serviço" quando está válida.
+- Gestor, botão Garantia: lista todos os serviços concluídos com o status de cada um, em vez de mostrar só o último.
+- A nova visita de garantia fica ligada ao serviço escolhido (warrantyOf); o técnico vê o histórico daquele serviço. Visitas antigas sem vínculo continuam usando o último serviço do mesmo equipamento.
+- Verificação de garantia na Nova visita: mostra o status de cada serviço concluído.
+- Técnico: o ajuste simples em garantia vai direto para Serviço concluído ao salvar (antes ia para Avaliação concluída).
+- Ficha do cliente: cada uso da garantia fica registrado (warrantyHistory) com data, serviço de origem, tipo e o que foi feito; aparece no bloco "Garantias acionadas" do detalhe do cliente, no resumo de cada serviço e no histórico de garantia do técnico. Usos antigos, já concluídos, também são reconhecidos.
+
 MFC v145e
 
 SEM ALERTA DE ATRASO PARA DATA A DEFINIR — GESTOR E INDEX
