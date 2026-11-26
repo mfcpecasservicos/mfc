@@ -1,11 +1,13 @@
-MFC v147a
+MFC v147b
+
+- v147b: removida a "Sobra do orçamento" da lista de peças; fica só o custo total dos itens.
 
 PEÇAS / PRODUTOS PARA COMPRAR (ATUALIZAÇÃO GRANDE)
 
 - Na avaliação do Gestor, abaixo da Observação do orçamento, há uma lista de produtos com link (Mercado Livre, Amazon, Shopee etc.).
 - Cada produto tem link, nome, quantidade, valor unitário e o botão Comprar/Comprado.
 - Ao colar o link, o nome do produto e a loja são preenchidos automaticamente; colar vários links de uma vez cria uma linha para cada.
-- Mostra o custo total das peças e quanto sobra do valor do orçamento.
+- Mostra o custo total das peças.
 - "Copiar lista" copia os produtos ainda não comprados com os links (para enviar ou comprar depois).
 - A lista é salva junto com a avaliação e conta para o aviso de alterações não salvas.
 
