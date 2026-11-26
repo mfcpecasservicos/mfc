@@ -1,4 +1,14 @@
-MFC v146a
+MFC v147a
+
+PEÇAS / PRODUTOS PARA COMPRAR (ATUALIZAÇÃO GRANDE)
+
+- Na avaliação do Gestor, abaixo da Observação do orçamento, há uma lista de produtos com link (Mercado Livre, Amazon, Shopee etc.).
+- Cada produto tem link, nome, quantidade, valor unitário e o botão Comprar/Comprado.
+- Ao colar o link, o nome do produto e a loja são preenchidos automaticamente; colar vários links de uma vez cria uma linha para cada.
+- Mostra o custo total das peças e quanto sobra do valor do orçamento.
+- "Copiar lista" copia os produtos ainda não comprados com os links (para enviar ou comprar depois).
+- A lista é salva junto com a avaliação e conta para o aviso de alterações não salvas.
+
 
 GARANTIA POR SERVIÇO CONCLUÍDO (ATUALIZAÇÃO GRANDE)
 
