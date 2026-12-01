@@ -1516,6 +1516,26 @@ window.payConta=async(key,cid)=>{
   await setDoc(finRef,{[key]:{contas}},{merge:true});
   toast('✅ Conta paga e removida');
 };
+// Relatório financeiro como imagem PNG (desenhado direto no canvas, sem biblioteca externa)
+function finReportData(){const ALLRES=getAllRes();const groups=ALLRES.map(r=>({r,contas:getContas(r.key).sort((a,b)=>(a.venc||'9999').localeCompare(b.venc||'9999'))})).filter(x=>x.contas.length).map(({r,contas})=>{const ap=getApelido(r.key);return{title:`${r.nome}${ap?' — '+ap:''}`,rows:contas.map(c=>({valor:fmtMoney(moneyNum(c.valor)),venc:isoDateToBr(c.venc)||'—',late:!!isOverdue(c),pix:c.pix||'—'})),sub:fmtMoney(totalSum(r.key))}});return{now:new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}),groups,grand:fmtMoney(ALLRES.reduce((s,r)=>s+totalSum(r.key),0))}}
+function finImageLayout(ctx,d,W,draw){const P=36,tw=W-2*P,cw=[140,150,tw-290],pad=9,LH=21;let y=P;
+const font=(w,s)=>{ctx.font=`${w} ${s}px Arial, Helvetica, sans-serif`};
+const txt=(t,x,yy,color='#111',align='left')=>{if(!draw)return;ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(t,x,yy)};
+const rr=(x,yy,w,h,r,fill,stroke,lw=1)=>{if(!draw)return;ctx.beginPath();ctx.roundRect?ctx.roundRect(x,yy,w,h,r):ctx.rect(x,yy,w,h);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.lineWidth=lw;ctx.strokeStyle=stroke;ctx.stroke()}};
+const cells=(yy,h,fill)=>{if(!draw)return;let x=P;cw.forEach(w=>{if(fill){ctx.fillStyle=fill;ctx.fillRect(x,yy,w,h)}ctx.lineWidth=1;ctx.strokeStyle='#c9c9c9';ctx.strokeRect(x+.5,yy+.5,w,h);x+=w})};
+const wrap=(t,maxW)=>{const out=[];let line='';for(const ch of String(t)){if(line&&ctx.measureText(line+ch).width>maxW){out.push(line);line=ch}else line+=ch}if(line)out.push(line);return out.length?out:['']};
+font('bold',30);txt('Relatório Financeiro — MFC',P,y+28);y+=42;font('normal',16);txt('Gerado em '+d.now,P,y+14,'#555');y+=38;
+if(!d.groups.length){font('italic',18);txt('Nenhuma conta pendente no momento.',P,y+18,'#777');y+=44}
+for(const g of d.groups){rr(P,y,tw,38,6,'#ececec');font('bold',19);txt(g.title,P+12,y+26);y+=46;
+ cells(y,34,'#f3f3f3');font('bold',16);txt('Valor',P+pad,y+23);txt('Vencimento',P+cw[0]+pad,y+23);txt('PIX',P+cw[0]+cw[1]+pad,y+23);y+=34;
+ for(const row of g.rows){font('normal',15);const lines=wrap(row.pix,cw[2]-2*pad);const h=Math.max(lines.length,row.late?2:1)*LH+2*pad;cells(y,h);font('normal',16);txt(row.valor,P+pad,y+pad+16);txt(row.venc,P+cw[0]+pad,y+pad+16,row.late?'#b91c1c':'#111');if(row.late){font('bold',13);txt('⚠ vencida',P+cw[0]+pad,y+pad+16+LH,'#b91c1c')}font('normal',15);lines.forEach((l,k)=>txt(l,P+cw[0]+cw[1]+pad,y+pad+16+k*LH,'#222'));y+=h}
+ font('bold',16);txt('Subtotal: '+g.sub,P+tw,y+24,'#111','right');y+=48}
+rr(P,y,tw,62,8,null,'#111',2);font('bold',22);txt('Total geral de todas as contas: '+d.grand,P+tw-18,y+39,'#111','right');y+=62+P;return y}
+window.imageFinanceiro=async()=>{try{const d=finReportData(),W=900,S=2,c=document.createElement('canvas'),ctx=c.getContext('2d');const H=Math.ceil(finImageLayout(ctx,d,W,false));c.width=W*S;c.height=H*S;ctx.scale(S,S);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);finImageLayout(ctx,d,W,true);
+const blob=await new Promise(res=>c.toBlob(res,'image/png'));if(!blob)throw new Error('canvas vazio');const name=`financeiro-mfc-${todayIsoDate()}.png`,file=new File([blob],name,{type:'image/png'});
+if(isMobileG()&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:'Relatório Financeiro — MFC'});return}catch(e){if(e?.name==='AbortError')return}}
+let copied=false;try{if(window.ClipboardItem&&navigator.clipboard?.write){await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);copied=true}}catch(e){}
+const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);toast(copied?'🖼️ Imagem baixada e copiada — é só colar no WhatsApp':'🖼️ Imagem baixada')}catch(e){console.error(e);alert('Não foi possível gerar a imagem do relatório.')}};
 window.printFinanceiro=()=>{
   const ALLRES=getAllRes();
   const withContas=ALLRES.map(r=>({r,contas:getContas(r.key).sort((a,b)=>(a.venc||'9999').localeCompare(b.venc||'9999'))})).filter(x=>x.contas.length);
@@ -1532,7 +1552,7 @@ window.printFinanceiro=()=>{
 };
 function renderFin(){
   // list column: residências
-  document.querySelector('.list-head').innerHTML=`<h1 id="list-title">Financeiro</h1><div class="pix-head-actions"><button class="btn btn-outline-blue btn-sm" onclick="printFinanceiro()"><i class="fa-solid fa-file-pdf"></i> Gerar PDF</button><button class="btn btn-blue btn-sm" onclick="openPixImport()"><i class="fa-solid fa-link"></i> Implantar Pix</button></div>`;
+  document.querySelector('.list-head').innerHTML=`<h1 id="list-title">Financeiro</h1><div class="pix-head-actions"><button class="btn btn-outline-blue btn-sm" onclick="printFinanceiro()"><i class="fa-solid fa-file-pdf"></i> Gerar PDF</button><button class="btn btn-outline-blue btn-sm" onclick="imageFinanceiro()" title="Gera uma imagem PNG do relatório"><i class="fa-solid fa-image"></i> Gerar imagem</button><button class="btn btn-blue btn-sm" onclick="openPixImport()"><i class="fa-solid fa-link"></i> Implantar Pix</button></div>`;
   const list=document.getElementById('clist');
   const ALLRES=getAllRes();
   const grandTotal=ALLRES.reduce((s,r)=>s+totalSum(r.key),0);

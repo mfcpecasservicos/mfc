@@ -1,4 +1,6 @@
-MFC v147c
+MFC v147d
+
+- v147d: Financeiro ganhou o botão "Gerar imagem", que cria um PNG do relatório (no celular abre o compartilhar, ex.: WhatsApp; no PC baixa e copia a imagem). O "Gerar PDF" continua igual.
 
 - v147c: o Gestor passa a ter login próprio, separado do MFC Roteiro. Antes, no celular com o Roteiro logado como técnico, o Gestor abria com a conta do técnico e não conseguia criar links (aparecia "verifique a conexão"). Contas que não são do gestor agora são recusadas na tela de login. É preciso entrar de novo com o Google no Gestor uma vez.
 
