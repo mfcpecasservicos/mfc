@@ -1,4 +1,6 @@
-MFC v147d
+MFC v147e
+
+- v147e: removido o "Gerar PDF" do Financeiro. A imagem agora é salva como "Contas de água e luz pendentes e vencidas DD-MM-AAAA.png".
 
 - v147d: Financeiro ganhou o botão "Gerar imagem", que cria um PNG do relatório (no celular abre o compartilhar, ex.: WhatsApp; no PC baixa e copia a imagem). O "Gerar PDF" continua igual.
 
