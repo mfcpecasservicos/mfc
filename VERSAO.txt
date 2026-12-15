@@ -1,6 +1,8 @@
-MFC v147e
+MFC v147f
 
-- v147e: removido o "Gerar PDF" do Financeiro. A imagem agora é salva como "Contas de água e luz pendentes e vencidas DD-MM-AAAA.png".
+- v147f: Nova visita para cliente já cadastrado não traz mais de volta visitas antigas não concluídas. Se o cliente estava na lixeira, as antigas são encerradas automaticamente (ficam no histórico como descartadas). Se ele está ativo e tem visita em aberto, o Gestor pergunta se encerra as antigas ou mantém junto com a nova.
+
+- v147f: removido o "Gerar PDF" do Financeiro. A imagem agora é salva como "Contas de água e luz pendentes e vencidas DD-MM-AAAA.png".
 
 - v147d: Financeiro ganhou o botão "Gerar imagem", que cria um PNG do relatório (no celular abre o compartilhar, ex.: WhatsApp; no PC baixa e copia a imagem). O "Gerar PDF" continua igual.
 
