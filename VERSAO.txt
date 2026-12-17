@@ -1,4 +1,6 @@
-MFC v148h
+MFC v148i
+
+- v148i: Correção da v148h - cliente com data "A definir" mostrava o horário antigo da visita (ex.: 10/12 13:40) no topo e em cada R. Agora mostra "Data a definir" no topo e "A definir" em cada R, salvo serviço aprovado com data marcada.
 
 - v148h: Card com mais de uma visita (R1, R2...) - cada visita mostra o próprio horário dentro do card (com a data, se for outro dia). O horário do topo passa a ser o da próxima visita pendente (Aguardando visita ou serviço marcado), com o R dela. Vale no Index e no Gestor. Card com uma visita só continua igual.
 
