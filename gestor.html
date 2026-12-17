@@ -119,6 +119,12 @@ button{font-family:inherit}
 .copy-btn{background:var(--surface3);border:1px solid var(--border);color:var(--muted);border-radius:6px;padding:2px 7px;font-size:.68rem;cursor:pointer;font-weight:800}
 .copy-btn:hover{color:var(--text)}.wa-btn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:#0d2e1b;border:1px solid #14532d;text-decoration:none;transition:filter .15s}.wa-btn:hover{filter:brightness(1.3)}
 .overdue-badge{background:#4a1c1c;color:#fca5a5;border:1px solid #7f1d1d;border-radius:8px;height:26px;padding:0 10px;font-size:.68rem;font-weight:900;display:inline-flex;align-items:center;gap:5px;margin-top:8px}
+.res-badges{display:flex;flex-wrap:wrap;gap:6px}.res-badges .overdue-badge{margin-top:8px}
+.overdue-badge.ontime-badge{background:#0f2e1c;color:#86efac;border-color:#166534}
+.fin-total.fin-total-split{flex-direction:column;align-items:stretch;gap:9px}
+.ft-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fin-total .ft-late b{color:#fca5a5;font-size:.95rem}.fin-total .ft-ok b{color:#86efac;font-size:.95rem}
+.ft-row.ft-all{border-top:1px dashed var(--border);padding-top:9px}
 
 /* ====== TOOLBAR (home Chrome-style) ====== */
 .home-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:70vh;gap:18px}
@@ -1528,19 +1534,20 @@ function renderFin(){
   const grandTotal=ALLRES.reduce((s,r)=>s+totalSum(r.key),0);
   list.innerHTML=ALLRES.map(r=>{
     const sum=overdueSum(r.key);
-    const nAtras=getContas(r.key).filter(isOverdue).length;
+    const nAtras=getContas(r.key).filter(isOverdue).length,nDia=getContas(r.key).length-nAtras,sumDia=totalSum(r.key)-sum;
     const ap=getApelido(r.key);
     return `<div class="rescard ${selectedFin===r.key?'selected':''}" onclick="selectFin('${r.key}')">
       <h4>${r.icon} ${r.nome}${ap?` <span style="font-weight:700;color:var(--muted)">(${ap})</span>`:''}<span style="margin-left:auto;display:inline-flex;gap:6px;align-items:center"><button class="copy-btn" title="Apelido" onclick="event.stopPropagation();editApelido('${r.key}')"><i class="fa-solid fa-pen"></i></button><a class="wa-btn" title="WhatsApp ${r.nome}" href="${waLink(r.nome)}" target="_blank" onclick="event.stopPropagation()">${WA_SVG}</a></span></h4>
       <div class="res-end"><i class="fa-solid fa-location-dot"></i> ${r.end}</div>
       <div class="res-row"><span>Código do cliente</span><b><span class="copyable" onclick="event.stopPropagation();copyTxt('${r.cod}')">${r.cod}</span></b></div>
       <div class="res-row"><span>CPF/CNPJ</span><b><span class="copyable" onclick="event.stopPropagation();copyTxt('${r.doc}')">${r.doc}</span></b></div>
-      ${sum>0?`<div class="overdue-badge"><i class="fa-solid fa-triangle-exclamation"></i> ${nAtras} atrasada${nAtras>1?'s':''} — ${fmtMoney(sum)}</div>`:''}
+      ${nAtras||nDia?`<div class="res-badges">${nAtras?`<div class="overdue-badge"><i class="fa-solid fa-triangle-exclamation"></i> ${nAtras} atrasada${nAtras>1?'s':''} — ${fmtMoney(sum)}</div>`:''}${nDia?`<div class="overdue-badge ontime-badge"><i class="fa-solid fa-circle-check"></i> ${nDia} em dia — ${fmtMoney(sumDia)}</div>`:''}</div>`:''}
       ${r.custom?`<button class="copy-btn" style="margin-top:8px;color:#fca5a5" onclick="event.stopPropagation();removeRes('${r.key}')"><i class="fa-solid fa-trash-can"></i> Remover conta</button>`:''}
     </div>`;
   }).join('')+`
     <button class="btn btn-outline-blue" style="width:100%;height:46px" onclick="openAddRes()"><i class="fa-solid fa-plus"></i> Adicionar conta</button>`;
-  document.getElementById('list-footer').innerHTML=`<div class="fin-total"><span><i class="fa-solid fa-sack-dollar"></i> Total de todas as contas</span><b>${fmtMoney(grandTotal)}</b></div>`;
+  const lateTotal=ALLRES.reduce((s,r)=>s+overdueSum(r.key),0),onTimeTotal=grandTotal-lateTotal;
+  document.getElementById('list-footer').innerHTML=`<div class="fin-total fin-total-split"><div class="ft-row ft-late"><span><i class="fa-solid fa-triangle-exclamation"></i> Total atrasado</span><b>${fmtMoney(lateTotal)}</b></div><div class="ft-row ft-ok"><span><i class="fa-solid fa-circle-check"></i> Total em dia</span><b>${fmtMoney(onTimeTotal)}</b></div><div class="ft-row ft-all"><span><i class="fa-solid fa-sack-dollar"></i> Total de todas as contas</span><b>${fmtMoney(grandTotal)}</b></div></div>`;
   // detail
   const wrap=document.getElementById('view-fin');
   const r=ALLRES.find(x=>x.key===selectedFin);
