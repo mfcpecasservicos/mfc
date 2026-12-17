@@ -1,4 +1,4 @@
-CHECKLIST PÚBLICO MFC — v148d
+CHECKLIST PÚBLICO MFC — v148e
 
 REGRAS — CLASSIFICAÇÃO DOS STATUS
 
@@ -84,7 +84,7 @@ TESTE DE VAZAMENTO
 
 VERSÃO E CACHE
 
-[x] CACHE_NAME atual: mfc-tecnico-v148d.
+[x] CACHE_NAME atual: mfc-tecnico-v148e.
 [x] Index, Gestor e Cadastro carregam layout-guide.js?v=142.
 [x] Index e Gestor carregam report-media.js?v=140.
 [x] Sintaxe dos scripts validada.
@@ -96,7 +96,7 @@ TESTES MANUAIS
 [ ] v148c: Nova visita sem nome mostra aviso e mantém o formulário preenchido.
 [ ] v148c: Garantia com equipamento extra: só o equipamento da garantia aparece com o escudo.
 [ ] v148c: Cadastro novo: clique duplo em Enviar cria um cliente só.
-[ ] v148d: Orçamento .docx com "Valor do orçamento" preenchido sai com o total e os 40% de entrada escritos.
+[ ] v148e: Orçamento .docx sai com o total e os 40% em branco, sem fórmula.
 
 [ ] Gestor: Editar cliente no Relatório 2 mostra e salva o equipamento do Relatório 2.
 

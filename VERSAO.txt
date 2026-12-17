@@ -1,4 +1,6 @@
-MFC v148d
+MFC v148e
+
+- v148e: Orçamento .docx - removidos o cálculo automático e a fórmula dos 40%. O total e a entrada saem em branco (R$ ________) para preencher à mão.
 
 - v148d: Orçamento .docx - o preço e os 40% de entrada já saem calculados no documento, usando o "Valor do orçamento" da avaliação (ex.: R$ 1.600,00 -> entrada R$ 640,00). O Word não recalcula fórmula sozinho enquanto se digita, por isso a conta passou a ser feita no Gestor. Se o valor estiver vazio, o documento sai com o campo em branco como antes (digitar o total, Ctrl+A e F9).
 
