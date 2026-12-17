@@ -1,4 +1,6 @@
-MFC v148f
+MFC v148g
+
+- v148g: removido o botão "Copiar para o Word" do relatório do técnico no Gestor (o "Gerar orçamento (.docx)" já faz isso).
 
 - v148f: Orçamento .docx de Laudo - quando o tipo de serviço inclui Laudo, o arquivo sai no modelo de laudo: dados da MFC (CNPJ, endereço, e-mail, contato), Descrição técnica em branco para escrever, escopo com a avaliação do técnico, Fornecimento com uma linha em branco + veículo e ferramentas, preço e 40% em branco, prazo "02 dias e 1 dia de teste" e QR do Pix. Nome do arquivo: "Cliente - Laudo - Assunto". O modelo fica em orcamento-laudo.
 
