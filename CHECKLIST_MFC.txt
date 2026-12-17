@@ -1,4 +1,4 @@
-CHECKLIST PÚBLICO MFC — v148f
+CHECKLIST PÚBLICO MFC — v148g
 
 REGRAS — CLASSIFICAÇÃO DOS STATUS
 
@@ -84,7 +84,7 @@ TESTE DE VAZAMENTO
 
 VERSÃO E CACHE
 
-[x] CACHE_NAME atual: mfc-tecnico-v148f.
+[x] CACHE_NAME atual: mfc-tecnico-v148g.
 [x] Index, Gestor e Cadastro carregam layout-guide.js?v=142.
 [x] Index e Gestor carregam report-media.js?v=140.
 [x] Sintaxe dos scripts validada.
@@ -98,6 +98,7 @@ TESTES MANUAIS
 [ ] v148c: Cadastro novo: clique duplo em Enviar cria um cliente só.
 [ ] v148e: Orçamento .docx sai com o total e os 40% em branco, sem fórmula.
 [ ] v148f: Avaliação com tipo Laudo gera o .docx no modelo de laudo (descrição técnica e QR do Pix).
+[ ] v148g: Relatório do técnico no Gestor sem o botão "Copiar para o Word".
 
 [ ] Gestor: Editar cliente no Relatório 2 mostra e salva o equipamento do Relatório 2.
 
