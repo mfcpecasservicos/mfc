@@ -1252,7 +1252,7 @@ function mainDate(c){
   const pl=primaryLayer(c);
   return (pl?layerMainDate(c,pl):'')||c.datetime||c.createdAt||'';
 }
-function visitTimeValue(c,l){if(!l)return'';if(l.datetime===TBD)return TBD;const s=l.status||'waiting';if((s==='approved'||s==='ready_delivery'||s==='service_finished')&&l.approval?.serviceDate)return l.approval.serviceDate;return l.datetime||c.datetime||''}
+function visitTimeValue(c,l){if(!l)return'';const s=l.status||'waiting';if((s==='approved'||s==='ready_delivery'||s==='service_finished')&&l.approval?.serviceDate&&l.approval.serviceDate!==TBD)return l.approval.serviceDate;if(l.datetime===TBD||c?.datetime===TBD)return TBD;return l.datetime||c.datetime||''}
 function visitTimeLabel(v,refDay){if(v===TBD)return 'A definir';const t=new Date(v||'');if(!Number.isFinite(t.getTime()))return '';const h=t.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),r=new Date(refDay||'');return Number.isFinite(r.getTime())&&r.toDateString()===t.toDateString()?h:t.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+h}
 function nextPendingVisit(c,entries){let best=null;entries.forEach(({l,i})=>{const s=l.status||'waiting';if(s!=='waiting'&&!(s==='approved'&&l.approval?.serviceDate))return;const v=visitTimeValue(c,l),t=new Date(v||'').getTime();if(!Number.isFinite(t))return;if(!best||t<best.t)best={v,t,l,i}});return best}
 function sortDateValue(v){const t=new Date(v||'').getTime();return Number.isFinite(t)?t:null;}
