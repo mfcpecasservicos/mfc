@@ -1,4 +1,6 @@
-MFC v148e
+MFC v148f
+
+- v148f: Orçamento .docx de Laudo - quando o tipo de serviço inclui Laudo, o arquivo sai no modelo de laudo: dados da MFC (CNPJ, endereço, e-mail, contato), Descrição técnica em branco para escrever, escopo com a avaliação do técnico, Fornecimento com uma linha em branco + veículo e ferramentas, preço e 40% em branco, prazo "02 dias e 1 dia de teste" e QR do Pix. Nome do arquivo: "Cliente - Laudo - Assunto". O modelo fica em orcamento-laudo.
 
 - v148e: Orçamento .docx - removidos o cálculo automático e a fórmula dos 40%. O total e a entrada saem em branco (R$ ________) para preencher à mão.
 
