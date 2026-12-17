@@ -1,4 +1,8 @@
-MFC v148b
+MFC v148c
+
+- v148c: Teste de vazamento - o Gestor pede confirmação antes de concluir ou mudar para Pronto para entrega/Finalizado enquanto o técnico não confirmou o local. "Pronto para Entrega" no Index agora segue o status da primeira avaliação ativa e avisa se falhar. O local do vazamento é exibido como texto puro.
+- v148c: Nova visita - se faltar o nome ou a data estiver inválida, o formulário não é mais apagado; erro ao salvar mostra aviso. Garantia acionada de um serviço com equipamentos extras: só o equipamento da garantia entra como garantia e mantém o vínculo.
+- v148c: Cadastros novos - "Enviar" não duplica com clique duplo, data inválida é recusada e a data digitada não some quando chega outro cadastro.
 
 - v148b: orçamento .docx sem a caixa de diálogo do valor ao abrir; o valor total é digitado direto no documento quando estiver pronto.
 
