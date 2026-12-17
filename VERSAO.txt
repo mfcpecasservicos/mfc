@@ -1,18 +1,20 @@
-MFC v148a
+MFC v148b
+
+- v148b: orçamento .docx sem a caixa de diálogo do valor ao abrir; o valor total é digitado direto no documento quando estiver pronto.
 
 GERAR ORÇAMENTO EM .DOCX (ATUALIZAÇÃO GRANDE)
 
 - Na avaliação do Gestor (Orçamento e Status) há o botão "Gerar orçamento (.docx)", no mesmo padrão do modelo MFC (logo, marca d'água, borda e fontes).
 - Preenche sozinho: data do dia, nome completo e telefone do cliente, "Orç:      /ano" com o número em branco, assunto pelo tipo de serviço e equipamento, e o escopo com a avaliação do técnico (um item por linha).
 - Teste de vazamento entra no escopo com o aviso em vermelho.
-- Preço em branco com fórmula: no Word, Ctrl+A e F9, digite o valor total e o Word preenche o total e os 40% de entrada. Prazo e condições de pagamento iguais ao modelo.
+- Preço em branco: o valor total é um campo de digitar ("Valor total"). Depois de digitar, Ctrl+A e F9 (ou clique nos 40% e F9) e a entrada é calculada. Não aparece nenhuma pergunta ao abrir o arquivo. Prazo e condições de pagamento iguais ao modelo.
 - O modelo fica na pasta orcamento-modelo, sem dados de cliente.
 
-- v148a: Financeiro - o card de cada conta mostra as contas atrasadas (vermelho) e as em dia (verde), com quantidade e valor. Embaixo, Total atrasado, Total em dia e Total de todas as contas.
+- v148b: Financeiro - o card de cada conta mostra as contas atrasadas (vermelho) e as em dia (verde), com quantidade e valor. Embaixo, Total atrasado, Total em dia e Total de todas as contas.
 
-- v148a: Nova visita para cliente já cadastrado não traz mais de volta visitas antigas não concluídas. Se o cliente estava na lixeira, as antigas são encerradas automaticamente (ficam no histórico como descartadas). Se ele está ativo e tem visita em aberto, o Gestor pergunta se encerra as antigas ou mantém junto com a nova.
+- v148b: Nova visita para cliente já cadastrado não traz mais de volta visitas antigas não concluídas. Se o cliente estava na lixeira, as antigas são encerradas automaticamente (ficam no histórico como descartadas). Se ele está ativo e tem visita em aberto, o Gestor pergunta se encerra as antigas ou mantém junto com a nova.
 
-- v148a: removido o "Gerar PDF" do Financeiro. A imagem agora é salva como "Contas de água e luz pendentes e vencidas DD-MM-AAAA.png".
+- v148b: removido o "Gerar PDF" do Financeiro. A imagem agora é salva como "Contas de água e luz pendentes e vencidas DD-MM-AAAA.png".
 
 - v147d: Financeiro ganhou o botão "Gerar imagem", que cria um PNG do relatório (no celular abre o compartilhar, ex.: WhatsApp; no PC baixa e copia a imagem). O "Gerar PDF" continua igual.
 
