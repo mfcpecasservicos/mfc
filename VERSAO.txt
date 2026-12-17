@@ -1,4 +1,6 @@
-MFC v148g
+MFC v148h
+
+- v148h: Card com mais de uma visita (R1, R2...) - cada visita mostra o próprio horário dentro do card (com a data, se for outro dia). O horário do topo passa a ser o da próxima visita pendente (Aguardando visita ou serviço marcado), com o R dela. Vale no Index e no Gestor. Card com uma visita só continua igual.
 
 - v148g: removido o botão "Copiar para o Word" do relatório do técnico no Gestor (o "Gerar orçamento (.docx)" já faz isso).
 
