@@ -1,4 +1,6 @@
-MFC v148i
+MFC v148j
+
+- v148j: Gestor ganhou a página Orçamento no menu (orçamento avulso). Na folha: dados do cliente, itens, valor final com desconto (cobre e gás ficam fora do desconto) e forma de pagamento. Na coluna da lista: histórico de itens e tabelas de preço de cobre, tubo esponjoso, gás e cabo PP, com botão para inserir no orçamento. A tela segue o visual do Gestor; a impressão/PDF continua na folha branca, na metade direita da A4 deitada. Preços e histórico ficam salvos no aparelho. O "Gerar orçamento (.docx)" da avaliação não mudou.
 
 - v148i: Correção da v148h - cliente com data "A definir" mostrava o horário antigo da visita (ex.: 10/12 13:40) no topo e em cada R. Agora mostra "Data a definir" no topo e "A definir" em cada R, salvo serviço aprovado com data marcada.
 

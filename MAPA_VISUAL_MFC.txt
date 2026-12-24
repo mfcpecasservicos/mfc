@@ -27,6 +27,8 @@ GESTOR-LOCALIZACAO-01 — Mapa exato ou aproximado do atendimento
 GESTOR-RELATORIO-01 — Relatórios/atendimentos
 GESTOR-SECAO-01 — Seções internas do atendimento
 GESTOR-FINANCEIRO-01 — Tela Financeiro
+GESTOR-ORCAMENTO-01 — Tela Orçamento avulso
+GESTOR-ORCAMENTO-ITENS-01 — Histórico e tabelas de preço do orçamento
 GESTOR-CADASTROS-01 — Tela Novos Cadastros
 GESTOR-CADASTROS-LISTA-01 — Lista de novos cadastros
 GESTOR-LIXEIRA-01 — Tela Lixeira
