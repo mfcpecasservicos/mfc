@@ -1,4 +1,6 @@
-MFC v148j
+MFC v148k
+
+- v148k: Orçamento avulso - preços e histórico de itens agora são os mesmos em todos os aparelhos (Firebase, documento config/orcamento). Cada item é juntado separadamente e vale a alteração mais recente. O que já estava salvo em cada aparelho é aproveitado na primeira abertura. Sem internet, continua salvando no aparelho e envia quando a conexão voltar. Não precisa publicar regras novas no Firebase.
 
 - v148j: Gestor ganhou a página Orçamento no menu (orçamento avulso). Na folha: dados do cliente, itens, valor final com desconto (cobre e gás ficam fora do desconto) e forma de pagamento. Na coluna da lista: histórico de itens e tabelas de preço de cobre, tubo esponjoso, gás e cabo PP, com botão para inserir no orçamento. A tela segue o visual do Gestor; a impressão/PDF continua na folha branca, na metade direita da A4 deitada. Preços e histórico ficam salvos no aparelho. O "Gerar orçamento (.docx)" da avaliação não mudou.
 

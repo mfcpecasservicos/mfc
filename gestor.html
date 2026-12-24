@@ -1051,7 +1051,7 @@ body[data-mview="orc"] #list-col>.list-head,body[data-mview="orc"] #list-col>.li
       <h1>Itens e preços</h1>
       <div class="orc-card">
         <h4><i class="fa-solid fa-clock-rotate-left"></i> Histórico de itens</h4>
-        <p>Todo item digitado no orçamento (descrição + valor) fica salvo aqui, neste aparelho. Ao digitar a descrição de novo, o valor é preenchido sozinho.</p>
+        <p>Todo item digitado no orçamento (descrição + valor) fica salvo aqui e aparece nos seus outros aparelhos. Ao digitar a descrição de novo, o valor é preenchido sozinho.</p>
         <div class="master"><input type="search" class="fi" id="orc-buscaHist" placeholder="Buscar item..." autocomplete="off"><button type="button" class="btn btn-outline-red btn-sm" id="orc-limparHist">Apagar histórico</button></div>
         <table id="orc-tabHist"><thead><tr><th>Descrição</th><th>Un.</th><th>R$</th><th>Último uso</th><th></th><th></th></tr></thead><tbody></tbody></table>
         <div class="empty" id="orc-histVazio" style="padding:14px 4px;font-size:.8rem">Nenhum item ainda.</div>
@@ -1535,11 +1535,106 @@ function inserirItem(desc, valorUnit, unidade){
 }
 
 // ===== histórico de itens =====
-// Cada item digitado no orçamento (descrição + valor + unidade) fica salvo neste navegador.
-let historico = lsGetJSON(LS_HIST, []);
-function chaveItem(d){ return d.trim().toLowerCase().replace(/\s+/g,' '); }
-function salvarHistorico(){ lsSet(LS_HIST, JSON.stringify(historico)); }
-function acharNoHistorico(d){ const k = chaveItem(d); return historico.find(h=>chaveItem(h.d)===k); }
+// ===== dados sincronizados (histórico e preços) =====
+// Cada registro é {d: descrição, v: valor, u: unidade, t: último uso/criação, m: hora da alteração, x: 1 se removido}.
+// Vale sempre o registro com o m maior, item por item, então dois aparelhos não apagam os dados um do outro.
+// A cópia do aparelho fica em LS_SYNC; a da nuvem, em config/orcamento (ligada pelo módulo do Gestor via window.mfcOrc).
+const LS_SYNC = "mfc_orc_sync";
+const PADROES = {pp:PP_PADRAO, tubo:TUBO_PADRAO, gas:GAS_PADRAO};
+const SECOES = ['hist','pp','tubo','gas','cfg'];
+const COBRE_KG = 'i precokg';
+function chaveItem(d){ return String(d).trim().toLowerCase().replace(/\s+/g,' '); }
+function chaveReg(d){ return ('i '+chaveItem(d)).slice(0,300); }
+function registro(o){ return {d:String(o.d||''), v:num(o.v), u:String(o.u||''), t:Number(o.t)||0, m:Number(o.m)||0, x:o.x?1:0}; }
+
+function carregarDados(){
+  const s = {hist:{}, pp:{}, tubo:{}, gas:{}, cfg:{}};
+  for(const sec in PADROES) PADROES[sec].forEach(p=> s[sec][chaveReg(p.d)] = registro(p));
+  s.cfg[COBRE_KG] = registro({d:'precoKg', v:190});
+  let salvo = null;
+  try{ salvo = JSON.parse(lsGet(LS_SYNC)); }catch(e){}
+  if(salvo && typeof salvo === 'object'){
+    SECOES.forEach(sec=> Object.entries(salvo[sec]||{}).forEach(([k,o])=>{ if(o) s[sec][k] = registro(o); }));
+    return s;
+  }
+  // Primeira vez: aproveita o que já estava salvo neste aparelho (as chaves antigas ficam intactas, como cópia).
+  // Preço antigo não tem hora: o alterado (m=1) vence o removido (m=0.5), que vence o padrão (m=0).
+  lsGetJSON(LS_HIST, []).forEach(h=>{
+    if(!h || !h.d) return;
+    const k = chaveReg(h.d), r = registro({...h, m:h.t||1});
+    if(!s.hist[k] || s.hist[k].m < r.m) s.hist[k] = r;
+  });
+  [['pp',LS_PP],['tubo',LS_TUBO],['gas',LS_GAS]].forEach(([sec,ls])=>{
+    if(!lsGet(ls)) return;
+    const vistos = {};
+    lsGetJSON(ls, PADROES[sec]).forEach((o,i)=>{
+      if(!o || !o.d) return;
+      let k = chaveReg(o.d), n = 2;
+      while(vistos[k]) k = chaveReg(o.d+' #'+n++);
+      vistos[k] = 1;
+      const p = s[sec][k];
+      if(!p || p.v !== num(o.v)) s[sec][k] = registro({d:o.d, v:o.v, t:i+1, m:1});
+    });
+    for(const k in s[sec]) if(!vistos[k]) Object.assign(s[sec][k], {x:1, m:0.5});
+  });
+  const kg = num(lsGet(LS_PRECOKG));
+  if(kg > 0 && kg !== 190) Object.assign(s.cfg[COBRE_KG], {v:kg, m:1});
+  return s;
+}
+const dados = carregarDados();
+function salvarLocal(){ lsSet(LS_SYNC, JSON.stringify(dados)); }
+salvarLocal();
+
+function gravar(sec, k, campos){
+  const antes = dados[sec][k] || registro({});
+  dados[sec][k] = registro({...antes, x:0, ...campos, m:Math.max(Date.now(), antes.m+1)});
+  salvarLocal();
+  clearTimeout(gravar.timer);
+  gravar.timer = setTimeout(enviarNuvem, 1200); // espera terminar de digitar
+}
+function ativos(sec){ return Object.entries(dados[sec]).filter(([,o])=> !o.x && o.d).map(([k,o])=>({k, ...o})); }
+
+// ----- nuvem -----
+let nuvem = {}, nuvemLida = false, escrever = null;
+function enviarNuvem(){
+  if(!escrever || !nuvemLida) return; // sem conexão ainda: segue salvo no aparelho e vai na próxima leitura
+  const envio = {};
+  SECOES.forEach(sec=> Object.entries(dados[sec]).forEach(([k,o])=>{
+    if(o.m > (Number(nuvem[sec]?.[k]?.m)||0)) (envio[sec] = envio[sec]||{})[k] = {...o};
+  }));
+  if(Object.keys(envio).length) escrever(envio);
+}
+let ultimaTecla = 0, telaTimer = 0;
+function atualizarTela(){
+  // não redesenha a tabela embaixo do dedo de quem está digitando um preço: espera 3s de pausa
+  clearTimeout(telaTimer);
+  const falta = 3000-(Date.now()-ultimaTecla);
+  if(falta > 0){ telaTimer = setTimeout(atualizarTela, falta); return; }
+  const kg = document.getElementById('orc-precoCobreKg'), v = dados.cfg[COBRE_KG].v;
+  if(num(kg.value) !== v) kg.value = v.toFixed(2);
+  // o campo focado é recriado; o foco volta para o mesmo item
+  const a = document.activeElement, tab = a?.dataset?.k && a.closest('#orc-side table'), k = tab && a.dataset.k;
+  renderHistorico(); renderCobre(); renderPP(); renderTubo(); renderGas();
+  if(tab) tab.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus({preventScroll:true});
+}
+document.getElementById('orc-side').addEventListener('input', e=>{ if(e.target.type === 'number') ultimaTecla = Date.now(); });
+window.mfcOrc = {
+  conectar(fn){ escrever = fn; if(!fn){ nuvem = {}; nuvemLida = false; } },
+  // confirmado = resposta do servidor, não da memória do aparelho nem de gravação a caminho
+  receber(doc, confirmado){
+    nuvem = doc || {};
+    let mudou = false;
+    SECOES.forEach(sec=> Object.entries(nuvem[sec]||{}).forEach(([k,o])=>{
+      if(!o || typeof o !== 'object') return;
+      const r = registro(o), l = dados[sec][k];
+      if((!l || r.m >= l.m) && JSON.stringify(r) !== JSON.stringify(l)){ dados[sec][k] = r; mudou = true; }
+    }));
+    if(mudou){ salvarLocal(); atualizarTela(); }
+    if(confirmado){ nuvemLida = true; enviarNuvem(); }
+  }
+};
+
+function acharNoHistorico(d){ const h = dados.hist[chaveReg(d)]; return h && !h.x ? h : null; }
 
 function guardarNoHistorico(tr){
   const d = tr.querySelector('.js-desc').value.trim();
@@ -1547,10 +1642,7 @@ function guardarNoHistorico(tr){
   const u = tr.querySelector('.js-un').value;
   if(!d || v<=0) return;
   if(/\(estimativa\)\s*$/i.test(d)) return; // cobre: o preço vem da tabela do Kg
-  const h = acharNoHistorico(d);
-  if(h){ h.d = d; h.v = v; h.u = u; h.t = Date.now(); }
-  else historico.push({d, v, u, t:Date.now()});
-  salvarHistorico();
+  gravar('hist', chaveReg(d), {d, v, u, t:Date.now()});
   renderHistorico();
 }
 
@@ -1564,6 +1656,7 @@ function preencherDoHistorico(tr, via){
 
 function renderHistorico(){
   // sugestões que aparecem ao digitar a descrição
+  const historico = ativos('hist');
   const dl = document.getElementById('orc-dlHistorico');
   dl.innerHTML = historico.map(h=>`<option value="${esc(h.d)}">R$ ${money(h.v)} / ${esc(h.u||'UN')}</option>`).join('');
 
@@ -1578,24 +1671,26 @@ function renderHistorico(){
     const tr = document.createElement('tr');
     tr.innerHTML = `<td class="desc">${esc(h.d)}</td>
       <td>${esc(h.u||'UN')}</td>
-      <td><input type="number" step="0.01" min="0" class="preco-input" value="${num(h.v)}"></td>
+      <td><input type="number" step="0.01" min="0" class="preco-input" data-k="${esc(h.k)}" value="${num(h.v)}"></td>
       <td>${h.t ? new Date(h.t).toLocaleDateString('pt-BR') : ''}</td>
       <td class="ins"><button type="button" class="orc-ib" title="Inserir no orçamento" aria-label="Inserir no orçamento"><i class="fa-solid fa-plus"></i></button></td>
       <td class="rm2"><button type="button" class="orc-ib orc-rm" title="Remover do histórico" aria-label="Remover do histórico"><i class="fa-solid fa-xmark"></i></button></td>`;
     const inpV = tr.querySelector('.preco-input');
-    inpV.addEventListener('change', ()=>{ h.v = num(inpV.value); salvarHistorico(); renderHistorico(); });
-    tr.querySelector('.ins').addEventListener('click', ()=>{ h.t = Date.now(); salvarHistorico(); inserirItem(h.d, h.v, h.u||'UN'); renderHistorico(); });
+    inpV.addEventListener('input', ()=> gravar('hist', h.k, {v:num(inpV.value)}));
+    tr.querySelector('.ins').addEventListener('click', ()=>{ gravar('hist', h.k, {t:Date.now()}); inserirItem(h.d, h.v, h.u||'UN'); renderHistorico(); });
     tr.querySelector('.rm2').addEventListener('click', ()=>{
       if(!confirm(`Remover "${h.d}" do histórico?`)) return;
-      historico = historico.filter(x=>x!==h); salvarHistorico(); renderHistorico();
+      gravar('hist', h.k, {x:1}); renderHistorico();
     });
     tbody.appendChild(tr);
   });
 }
 document.getElementById('orc-buscaHist').addEventListener('input', renderHistorico);
 document.getElementById('orc-limparHist').addEventListener('click', ()=>{
-  if(!historico.length || !confirm('Apagar TODO o histórico de itens? Isso não pode ser desfeito.')) return;
-  historico = []; salvarHistorico(); renderHistorico();
+  const historico = ativos('hist');
+  if(!historico.length || !confirm('Apagar TODO o histórico de itens, em todos os aparelhos? Isso não pode ser desfeito.')) return;
+  historico.forEach(h=> gravar('hist', h.k, {x:1}));
+  renderHistorico();
 });
 
 // ===== tabela cobre =====
@@ -1612,29 +1707,31 @@ function renderCobre(){
   });
 }
 document.getElementById('orc-precoCobreKg').addEventListener('input', ()=>{
-  lsSet(LS_PRECOKG, document.getElementById('orc-precoCobreKg').value);
+  gravar('cfg', COBRE_KG, {v:num(document.getElementById('orc-precoCobreKg').value)});
   renderCobre();
 });
 
 // ===== tabelas simples (PP, tubo esponjoso, gás) =====
-function tabelaSimples(chaveLS, padrao, seletorTabela, seletorBotaoAdd, unidade){
-  let lista = lsGetJSON(chaveLS, padrao);
-  function salvar(){ lsSet(chaveLS, JSON.stringify(lista)); }
+function tabelaSimples(sec, seletorTabela, seletorBotaoAdd, unidade){
+  // primeiro os itens padrão, na ordem original; depois os criados, do mais antigo ao mais novo
+  const ordem = PADROES[sec].map(p=>chaveReg(p.d));
+  const pos = o=> ordem.includes(o.k) ? ordem.indexOf(o.k) : ordem.length;
   function render(){
     const tbody = document.querySelector(seletorTabela+' tbody');
     tbody.innerHTML = '';
-    lista.forEach((item, idx)=>{
+    ativos(sec).sort((a,b)=> pos(a)-pos(b) || a.t-b.t || a.d.localeCompare(b.d)).forEach(item=>{
+
       const tr = document.createElement('tr');
       tr.innerHTML = `<td class="desc">${esc(item.d)}</td>
-        <td><input type="number" step="0.01" min="0" class="preco-input" value="${num(item.v)}"></td>
+        <td><input type="number" step="0.01" min="0" class="preco-input" data-k="${esc(item.k)}" value="${num(item.v)}"></td>
         <td class="ins"><button type="button" class="orc-ib" title="Inserir no orçamento" aria-label="Inserir no orçamento"><i class="fa-solid fa-plus"></i></button></td>
         <td class="rm2"><button type="button" class="orc-ib orc-rm" title="Remover" aria-label="Remover"><i class="fa-solid fa-xmark"></i></button></td>`;
       const inpV = tr.querySelector('.preco-input');
-      inpV.addEventListener('input', ()=>{ item.v = num(inpV.value); salvar(); });
+      inpV.addEventListener('input', ()=>{ gravar(sec, item.k, {v:num(inpV.value)}); });
       tr.querySelector('.ins').addEventListener('click', ()=> inserirItem(item.d, num(inpV.value), unidade));
       tr.querySelector('.rm2').addEventListener('click', ()=>{
         if(!confirm(`Remover "${item.d}" da tabela?`)) return;
-        lista.splice(idx,1); salvar(); render();
+        gravar(sec, item.k, {x:1}); render();
       });
       tbody.appendChild(tr);
     });
@@ -1642,18 +1739,17 @@ function tabelaSimples(chaveLS, padrao, seletorTabela, seletorBotaoAdd, unidade)
   document.querySelector(seletorBotaoAdd).addEventListener('click', ()=>{
     const desc = window.prompt('Descrição do novo item:', '');
     if(desc === null || desc.trim()==='') return;
-    lista.push({d:desc.trim(), v:0});
-    salvar();
+    const k = chaveReg(desc), atual = dados[sec][k];
+    if(!atual || atual.x) gravar(sec, k, {d:desc.trim(), v:0, t:Date.now()});
     render();
-    const inputs = document.querySelectorAll(seletorTabela+' .preco-input');
-    inputs[inputs.length-1].focus();
+    document.querySelector(`${seletorTabela} .preco-input[data-k="${CSS.escape(k)}"]`)?.focus();
   });
   return render;
 }
 
-const renderPP   = tabelaSimples(LS_PP,   PP_PADRAO,   '#orc-tabPP',   '#orc-addPP',   'MT');
-const renderTubo = tabelaSimples(LS_TUBO, TUBO_PADRAO, '#orc-tabTubo', '#orc-addTubo', 'MT');
-const renderGas  = tabelaSimples(LS_GAS,  GAS_PADRAO,  '#orc-tabGas',  '#orc-addGas',  'KG');
+const renderPP   = tabelaSimples('pp', '#orc-tabPP',   '#orc-addPP',   'MT');
+const renderTubo = tabelaSimples('tubo', '#orc-tabTubo', '#orc-addTubo', 'MT');
+const renderGas  = tabelaSimples('gas', '#orc-tabGas',  '#orc-addGas',  'KG');
 
 // ===== impressão =====
 // Só vale com a página Orçamento aberta; o CSS de impressão usa o mesmo body[data-mview="orc"].
@@ -1671,7 +1767,7 @@ window.addEventListener('afterprint', ()=>{
 });
 
 // ===== inicialização =====
-document.getElementById('orc-precoCobreKg').value = lsGet(LS_PRECOKG) || "190.00";
+document.getElementById('orc-precoCobreKg').value = dados.cfg[COBRE_KG].v.toFixed(2);
 document.getElementById('orc-btnImprimir').addEventListener('click', ()=> window.print());
 document.getElementById('orc-btnNovo').addEventListener('click', ()=>{
   if(confirm('Limpar todos os campos preenchidos deste orçamento?')) montarFolha();
@@ -1899,16 +1995,19 @@ function setConn(t){document.getElementById('conn').innerHTML=t}
 function cleanupOld(){if(cleanupDone)return;cleanupDone=true;all.forEach(async c=>{const deletedAt=c.deleted?c.deletedAt:(c.status==='discarded'?c.discardedAt:null),original=getLayers(c),needsMediaCleanup=original.some(l=>shouldClearStoredMedia(l,deletedAt)&&layerHasStoredMedia(l)),legacy=legacyMediaCleanup(c,deletedAt);if(!needsMediaCleanup&&!Object.keys(legacy).length)return;const layers=needsMediaCleanup?original.map(l=>clearStoredMedia(l,deletedAt)):original;try{await updateDoc(doc(db,'clients',c.id),{layers,...legacy,mediaCleanedAt:new Date().toISOString()});if(needsMediaCleanup)await deleteClosedLayerMedia(c.id,original,deletedAt)}catch(e){console.warn('Limpeza automática de imagens pendente:',c.id,e)}})}
 
 /* ===== SNAPSHOTS ===== */
-const finRef=doc(db,'config','financeiro');
+const finRef=doc(db,'config','financeiro'),orcRef=doc(db,'config','orcamento');
 let gestorUnsubs=[];
-function startGestorData(){if(gestorUnsubs.length)return;gestorUnsubs.push(onSnapshot(query(col,orderBy('createdAt','desc')),snap=>{all=snap.docs.map(d=>neutralizeRecord({id:d.id,...d.data()}));setConn('<i class="fa-solid fa-circle" style="color:#22c55e"></i> Conectado');cleanupOld();render();renderTrash();renderLeads();applyReceivedLocations();},err=>{console.error(err);setConn('<i class="fa-solid fa-circle" style="color:#ef4444"></i> Acesso recusado')}));gestorUnsubs.push(onSnapshot(query(leadsCol,orderBy('createdAt','desc')),snap=>{leads=snap.docs.map(d=>neutralizeRecord({id:d.id,...d.data()}));const b=document.getElementById('leads-count');b.textContent=leads.length;b.style.display=leads.length?'inline':'none';renderLeads();},console.error));gestorUnsubs.push(onSnapshot(finRef,snap=>{finData=snap.exists()?neutralizeRecord(snap.data()):{};if(view==='fin')renderFin();},console.error));gestorUnsubs.push(onSnapshot(collection(db,'locationRequests'),snap=>{locationRequests=snap.docs.map(d=>({id:d.id,...d.data()}));applyReceivedLocations();if(selectedId&&view==='main')refreshLocationRequestBar(selectedId)},console.error))}
+// Orçamento avulso: preços e histórico iguais em todos os aparelhos do gestor.
+const orcSyncError=e=>{console.error(e);window.mfcOrc.conectar(null);toast('⚠️ Orçamento: preços e histórico salvos só neste aparelho','var(--red)')};
+function startOrcSync(){window.mfcOrc.conectar(p=>setDoc(orcRef,p,{merge:true}).catch(orcSyncError));gestorUnsubs.push(onSnapshot(orcRef,{includeMetadataChanges:true},snap=>window.mfcOrc.receber(snap.exists()?snap.data():{},!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites),orcSyncError))}
+function startGestorData(){if(gestorUnsubs.length)return;startOrcSync();gestorUnsubs.push(onSnapshot(query(col,orderBy('createdAt','desc')),snap=>{all=snap.docs.map(d=>neutralizeRecord({id:d.id,...d.data()}));setConn('<i class="fa-solid fa-circle" style="color:#22c55e"></i> Conectado');cleanupOld();render();renderTrash();renderLeads();applyReceivedLocations();},err=>{console.error(err);setConn('<i class="fa-solid fa-circle" style="color:#ef4444"></i> Acesso recusado')}));gestorUnsubs.push(onSnapshot(query(leadsCol,orderBy('createdAt','desc')),snap=>{leads=snap.docs.map(d=>neutralizeRecord({id:d.id,...d.data()}));const b=document.getElementById('leads-count');b.textContent=leads.length;b.style.display=leads.length?'inline':'none';renderLeads();},console.error));gestorUnsubs.push(onSnapshot(finRef,snap=>{finData=snap.exists()?neutralizeRecord(snap.data()):{};if(view==='fin')renderFin();},console.error));gestorUnsubs.push(onSnapshot(collection(db,'locationRequests'),snap=>{locationRequests=snap.docs.map(d=>({id:d.id,...d.data()}));applyReceivedLocations();if(selectedId&&view==='main')refreshLocationRequestBar(selectedId)},console.error))}
 function locationRequestHtml(c){const now=Date.now(),mine=locationRequests.filter(r=>r.clientId===c.id),pending=mine.filter(r=>!r.used&&Number(r.expiresAtMs)>now).sort((a,b)=>(b.createdAtMs||0)-(a.createdAtMs||0))[0],last=mine.filter(r=>r.used).sort((a,b)=>String(b.usedAt||'').localeCompare(String(a.usedAt||'')))[0],hm=ms=>new Date(ms).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});let info='';if(pending)info=`<span class="loc-req-info"><i class="fa-regular fa-clock"></i> Link enviado às ${hm(pending.createdAtMs)} · vale até ${hm(pending.expiresAtMs)} · aguardando o cliente</span>`;else if(last)info=`<span class="loc-req-info ok"><i class="fa-solid fa-circle-check"></i> Cliente enviou a localização em ${new Date(last.usedAt).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span>`;return `<div class="loc-request-bar" id="loc-req-${c.id}">${info}<button type="button" class="btn btn-outline-blue btn-sm" onclick="requestClientLocation('${c.id}')"><i class="fa-solid fa-map-pin"></i> ${pending?'Copiar o link de novo':'Pedir localização ao cliente'}</button></div>`}
 function locationCardWithRequest(c){const card=MFCLocation.html(c,'gestor-location-'+c.id),bar=locationRequestHtml(c);return card?card.replace(/<\/div>\s*$/,bar+'</div>'):bar}
 function refreshLocationRequestBar(id){const c=all.find(x=>x.id===id),el=document.getElementById('loc-req-'+id);if(c&&el)el.outerHTML=locationRequestHtml(c)}
 async function copyTextForClient(msg,title){let copied=false;try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(msg);copied=true}}catch(e){}if(!copied){try{const ta=document.createElement('textarea');ta.value=msg;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.top='-1000px';document.body.appendChild(ta);ta.select();copied=document.execCommand('copy');document.body.removeChild(ta)}catch(e){}}if(!copied&&navigator.share){try{await navigator.share({title,text:msg});return true}catch(e){}}if(!copied)alert('Copie a mensagem abaixo:\n\n'+msg);return copied}
 window.requestClientLocation=async id=>{const c=all.find(x=>x.id===id);if(!c)return;const now=Date.now(),pending=locationRequests.filter(r=>r.clientId===id&&!r.used&&Number(r.expiresAtMs)>now).sort((a,b)=>(b.createdAtMs||0)-(a.createdAtMs||0))[0];let token=pending?.id,savePromise=Promise.resolve();if(!token){const bytes=new Uint8Array(12);crypto.getRandomValues(bytes);token=Array.from(bytes,b=>b.toString(36).padStart(2,'0')).join('').slice(0,20).toUpperCase();const expires=now+6*60*60*1000;savePromise=setDoc(doc(db,'locationRequests',token),{token,clientId:id,clientName:String(c.name||''),address:fullAddress(c)||'',createdAt:new Date(now).toISOString(),createdAtMs:now,expiresAt:new Date(expires).toISOString(),expiresAtMs:expires,expiresAtTs:new Date(expires),used:false})}const first=String(c.name||'').trim().split(/\s+/)[0],link=`https://mfcpecasservicos.github.io/mfc/localizacao.html?token=${token}`,msg=`${greetingWordG()}${first?', '+first:''}! Para o nosso técnico chegar certinho, toque no link e marque no mapa onde fica a sua casa: ${link}`;const copied=await copyTextForClient(msg,'Localização MFC');try{await savePromise}catch(e){console.error(e);return alert(e?.code==='permission-denied'?'Esta conta não tem permissão para criar o link de localização. NÃO envie a mensagem copiada; saia e entre com a conta do gestor.':'Não foi possível registrar o link de localização. NÃO envie a mensagem copiada; verifique a conexão e tente novamente.')}if(copied)toast('📍 Link de localização copiado')};
 async function applyReceivedLocations(){for(const r of locationRequests){if(!r.used||r.applied||applyingLocationRequests.has(r.id))continue;const lat=Number(r.latitude),lng=Number(r.longitude);if(!Number.isFinite(lat)||!Number.isFinite(lng))continue;const c=all.find(x=>x.id===r.clientId);if(!c&&!all.length)continue;applyingLocationRequests.add(r.id);try{const now=new Date().toISOString();if(c){const payload=locationSavePayload({lat,lng},true,'cliente');payload.locationAccuracy=r.accuracy??null;payload.location.accuracy=r.accuracy??null;payload.locationConfirmedAt=r.confirmedAt||now;payload.location.confirmedAt=r.confirmedAt||now;payload.updatedAt=now;await updateDoc(doc(db,'clients',c.id),payload);toast(`📍 Localização recebida: ${c.name||'cliente'}`)}await updateDoc(doc(db,'locationRequests',r.id),{applied:true,appliedAt:now,...(c?{}:{applyError:'cliente não encontrado'})})}catch(e){console.error(e)}finally{applyingLocationRequests.delete(r.id)}}}
-onAuthStateChanged(auth,user=>{const gate=document.getElementById('auth-gate'),btn=document.getElementById('auth-login-btn'),account=document.getElementById('auth-account'),email=document.getElementById('auth-email');if(user&&user.uid!==MANAGER_UID){const who=user.email||'esta conta';signOut(auth).catch(console.warn);gate.style.display='flex';account.style.display='none';if(btn)btn.disabled=false;authError(`A conta ${who} não tem acesso ao gestor. Entre com a conta do gestor.`);return}if(user){gate.style.display='none';account.style.display='block';email.textContent=user.email||'Conta autenticada';startGestorData()}else{gestorUnsubs.forEach(unsub=>unsub());gestorUnsubs=[];all=[];leads=[];finData={};account.style.display='none';gate.style.display='flex';if(btn)btn.disabled=false;setConn('<i class="fa-solid fa-lock"></i> Aguardando login')}});
+onAuthStateChanged(auth,user=>{const gate=document.getElementById('auth-gate'),btn=document.getElementById('auth-login-btn'),account=document.getElementById('auth-account'),email=document.getElementById('auth-email');if(user&&user.uid!==MANAGER_UID){const who=user.email||'esta conta';signOut(auth).catch(console.warn);gate.style.display='flex';account.style.display='none';if(btn)btn.disabled=false;authError(`A conta ${who} não tem acesso ao gestor. Entre com a conta do gestor.`);return}if(user){gate.style.display='none';account.style.display='block';email.textContent=user.email||'Conta autenticada';startGestorData()}else{gestorUnsubs.forEach(unsub=>unsub());gestorUnsubs=[];window.mfcOrc.conectar(null);all=[];leads=[];finData={};account.style.display='none';gate.style.display='flex';if(btn)btn.disabled=false;setConn('<i class="fa-solid fa-lock"></i> Aguardando login')}});
 
 /* ===== FINANCEIRO ===== */
 const RES=[
