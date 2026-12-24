@@ -18,7 +18,7 @@ self.addEventListener('notificationclick', event => {
 // Não chamar showNotification aqui evita que o mesmo aviso apareça duas vezes.
 firebase.messaging();
 
-const CACHE_NAME = 'mfc-tecnico-v148i';
+const CACHE_NAME = 'mfc-tecnico-v148j';
 const FIREBASE_MODULES = [
   'https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js',
   'https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js',
@@ -30,7 +30,7 @@ const APP_SHELL = [
   './index.html',
   './gestor.html',
   './cadastro.html',
-  './layout-guide.js?v=142',
+  './layout-guide.js?v=143',
   './report-media.js?v=140',
   './location-view.js',
   './vendor/leaflet/leaflet.js',

@@ -1,4 +1,4 @@
-CHECKLIST PÚBLICO MFC — v148i
+CHECKLIST PÚBLICO MFC — v148j
 
 REGRAS — CLASSIFICAÇÃO DOS STATUS
 
@@ -84,8 +84,8 @@ TESTE DE VAZAMENTO
 
 VERSÃO E CACHE
 
-[x] CACHE_NAME atual: mfc-tecnico-v148i.
-[x] Index, Gestor e Cadastro carregam layout-guide.js?v=142.
+[x] CACHE_NAME atual: mfc-tecnico-v148j.
+[x] Index, Gestor e Cadastro carregam layout-guide.js?v=143.
 [x] Index e Gestor carregam report-media.js?v=140.
 [x] Sintaxe dos scripts validada.
 [x] Configuração JSON validada.
@@ -101,6 +101,7 @@ TESTES MANUAIS
 [ ] v148g: Relatório do técnico no Gestor sem o botão "Copiar para o Word".
 [ ] v148h: Cliente com duas visitas: cada R mostra o próprio horário e o topo do card mostra a próxima visita pendente (Index e Gestor).
 [ ] v148i: Cliente com data "A definir" mostra "Data a definir" no topo e "A definir" em cada R, sem horário antigo.
+[ ] v148j: Gestor, menu Orçamento: preencher, inserir item das tabelas, dar desconto e imprimir/salvar PDF (celular e PC).
 
 [ ] Gestor: Editar cliente no Relatório 2 mostra e salva o equipamento do Relatório 2.
 
