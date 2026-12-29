@@ -1,4 +1,6 @@
-MFC v148k
+MFC v148l
+
+- v148l: Orçamento avulso - a porcentagem do desconto (tela e impressão) agora é sobre o subtotal inteiro. Antes era só sobre os itens que aceitam desconto (ex.: R$ 7,57 em R$ 185,57 aparecia como 63%; agora 4%). Os valores em R$ não mudam, e cobre e gás continuam sem desconto.
 
 - v148k: Orçamento avulso - preços e histórico de itens agora são os mesmos em todos os aparelhos (Firebase, documento config/orcamento). Cada item é juntado separadamente e vale a alteração mais recente. O que já estava salvo em cada aparelho é aproveitado na primeira abertura. Sem internet, continua salvando no aparelho e envia quando a conexão voltar. Não precisa publicar regras novas no Firebase.
 

@@ -1509,8 +1509,8 @@ function recalcular(via){
     desconto = Math.round(Math.min(total-final, base)*100)/100;
     if(final < minimo) aviso = 'Cobre e gás não têm desconto: o mínimo é R$ '+money(minimo);
   }
-  // porcentagem arredondada, só informativa (o valor em R$ é o exato)
-  const p = base>0 ? desconto/base*100 : 0;
+  // porcentagem sobre o subtotal inteiro, arredondada e só informativa (o valor em R$ é o exato)
+  const p = total>0 ? desconto/total*100 : 0;
   const pTxt = (p>=1 ? Math.round(p) : Math.round(p*10)/10).toLocaleString('pt-BR');
   via.querySelector('.js-desc-aviso').textContent = aviso;
   via.querySelector('.js-subtotal').textContent = 'R$ '+money(total);
