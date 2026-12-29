@@ -1,4 +1,6 @@
-MFC v148l
+MFC v148m
+
+- v148m: Orçamento avulso - a porcentagem do desconto aparece fracionada, com até 3 algarismos (ex.: 4,08% ou 12,5%).
 
 - v148l: Orçamento avulso - a porcentagem do desconto (tela e impressão) agora é sobre o subtotal inteiro. Antes era só sobre os itens que aceitam desconto (ex.: R$ 7,57 em R$ 185,57 aparecia como 63%; agora 4%). Os valores em R$ não mudam, e cobre e gás continuam sem desconto.
 
