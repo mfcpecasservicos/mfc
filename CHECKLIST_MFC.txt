@@ -1,4 +1,4 @@
-CHECKLIST PÚBLICO MFC — v148k
+CHECKLIST PÚBLICO MFC — v148l
 
 REGRAS — CLASSIFICAÇÃO DOS STATUS
 
@@ -84,7 +84,7 @@ TESTE DE VAZAMENTO
 
 VERSÃO E CACHE
 
-[x] CACHE_NAME atual: mfc-tecnico-v148k.
+[x] CACHE_NAME atual: mfc-tecnico-v148l.
 [x] Index, Gestor e Cadastro carregam layout-guide.js?v=143.
 [x] Index e Gestor carregam report-media.js?v=140.
 [x] Sintaxe dos scripts validada.
@@ -103,6 +103,7 @@ TESTES MANUAIS
 [ ] v148i: Cliente com data "A definir" mostra "Data a definir" no topo e "A definir" em cada R, sem horário antigo.
 [ ] v148j: Gestor, menu Orçamento: preencher, inserir item das tabelas, dar desconto e imprimir/salvar PDF (celular e PC).
 [ ] v148k: Orçamento: preço alterado ou item novo no PC aparece no celular (e o contrário).
+[ ] v148l: Orçamento: a porcentagem do desconto é sobre o subtotal (ex.: 185,57 para 178 mostra 4%).
 
 [ ] Gestor: Editar cliente no Relatório 2 mostra e salva o equipamento do Relatório 2.
 
